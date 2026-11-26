@@ -166,7 +166,7 @@ function BSideModal({ onClose }) {
 export default function GreatestHits(){
   const [trackIndex,setTrackIndex]=useState(0);
   const [done,setDone]=useState([]);
-  const [hidden,setHidden]=useState(false);
+  const [hidden,setHidden]=useState(true);
   const [speakerOpen,setSpeakerOpen]=useState(false);
   const [bsideOpen,setBsideOpen]=useState(false);
   const [names,setNames]=useState('');
@@ -174,7 +174,11 @@ export default function GreatestHits(){
   const [spoken,setSpoken]=useState([]);
   const timer=useTimer();
   const track=TRACKS[trackIndex];
-  const changeTrack=index=>{setTrackIndex((index+TRACKS.length)%TRACKS.length);setHidden(false);timer.reset();};
+  const changeTrack=index=>{
+    setTrackIndex((index+TRACKS.length)%TRACKS.length);
+    setHidden(true);
+    timer.reset();
+  };
   const toggleDone=()=>setDone(prev=>prev.includes(track.id)?prev.filter(i=>i!==track.id):[...prev,track.id]);
   return <div className="gc-page"><div className="gc-content">
     <header className="gc-header">
@@ -191,7 +195,12 @@ export default function GreatestHits(){
     <section className={`gc-sleeve gc-phase-${timer.phase}`} aria-label="Current topic card">
       <div className="gc-record" aria-hidden="true"><span>2026</span></div>
       <div className="gc-paper"><div className="gc-paper-header"><span className="gc-track-badge">TRACK {pad(track.id)} / {pad(TRACKS.length)}</span><span className="gc-playing">NOW PLAYING</span><button className="gc-mark" onClick={toggleDone} aria-pressed={done.includes(track.id)}>{done.includes(track.id)?'✓ Done':'□ Mark done'}</button></div>
-        <h2>{track.title}</h2><div className="gc-prompt">{hidden?<em>Your prompt is hidden. Reveal it when ready.</em>:<p>“{track.prompt}”</p>}</div>
+        <h2>{track.title}</h2>
+        <div className="gc-prompt">
+          {hidden
+          ? <p className="gc-mystery">✦ Your next story awaits. Ready to reveal?</p>
+          : <p>“{track.prompt}”</p>}
+        </div>
         <footer className="gc-paper-footer"><span>Tip: Try using “Contemplate”</span><button onClick={()=>setHidden(s=>!s)}>{hidden?'Reveal prompt':'Hide prompt'}</button></footer>
       </div>
     </section>
