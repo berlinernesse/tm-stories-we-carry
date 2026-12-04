@@ -5,11 +5,11 @@
 // ─────────────────────────────────────────────────────────────
 
 // The Grammarian's word. It can also be changed live on screen.
-export const DEFAULT_WORD = 'Illuminate';
-export const DEFAULT_WORD_MEANING = 'to light up; to make something clear';
+export const DEFAULT_WORD = 'Culminate';
+export const DEFAULT_WORD_MEANING = 'to reach the highest point; to end in a climax';
 
-// Goals that fully light the tree.
-export const WORD_GOAL = 20;
+// Points light the tree: reaching GOAL_POINTS lights it fully and unlocks the star.
+export const GOAL_POINTS = 100;
 export const POINTS_PER_SPEECH = 10;
 export const POINTS_PER_WORD = 5;
 

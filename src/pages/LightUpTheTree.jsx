@@ -1,9 +1,28 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import '../styles/tree.css';
 import {createTreeScene} from './tree/scene.js';
+import song from '../assets/tree/be-not-parted-from-your-beloved.mp3';
+import {playStarBurst} from './tree/sfx.js';
+
+const MUSIC_VOLUME = 0.35;
+
+// render quality, lowest to highest (default Medium); 'auto' adapts to the machine
+const QUALITY = ['low', 'medium', 'high', 'ultra'];
+const QUALITY_LABEL = {auto: 'Auto', low: 'Low', medium: 'Med', high: 'High', ultra: 'Ultra'};
+
+// glide an audio element's volume to `to` over `ms`, then call `done`
+function fadeVolume(a, to, ms, done) {
+  clearInterval(a._fade);
+  const from = a.volume, t0 = performance.now();
+  a._fade = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    a.volume = from + (to - from) * k;
+    if (k === 1) { clearInterval(a._fade); done?.(); }
+  }, 30);
+}
 import {
   TOPICS, ACHIEVEMENTS, DEFAULT_WORD, DEFAULT_WORD_MEANING,
-  WORD_GOAL, POINTS_PER_SPEECH, POINTS_PER_WORD,
+  GOAL_POINTS, POINTS_PER_SPEECH, POINTS_PER_WORD,
 } from './tree/content.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -27,8 +46,20 @@ function useTimer() {
   };
 }
 
-export default function LightUpTheTree() {
+export default function LightUpTheTree({active = true}) {
   const mount = useRef(null);
+  const music = useRef(null);
+  const [quality, setQuality] = useState(() => {
+    try { const q = localStorage.getItem('lt-quality'); return q === 'auto' || QUALITY.includes(q) ? q : 'medium'; } catch { return 'medium'; }
+  });
+  const stepQuality = dir => setQuality(q => {
+    const i = q === 'auto' ? 2 : QUALITY.indexOf(q);
+    return QUALITY[Math.max(0, Math.min(QUALITY.length - 1, i + dir))];
+  });
+  const [musicOn, setMusicOn] = useState(() => {
+    try { return localStorage.getItem('lt-music') !== 'off'; } catch { return true; }
+  });
+
   const api = useRef(null);
   const [current, setCurrent] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -37,17 +68,16 @@ export default function LightUpTheTree() {
   const [word, setWord] = useState(DEFAULT_WORD);
   const [meaning, setMeaning] = useState(DEFAULT_WORD_MEANING);
   const [editingWord, setEditingWord] = useState(false);
-  const [finale, setFinale] = useState('none'); // none | flying | white | shown
+  const [finale, setFinale] = useState('none'); // none | flying | white | shown | tree
   const [toast, setToast] = useState('');
+  const [forceLit, setForceLit] = useState(false); // set by the hidden star fallback
   const timer = useTimer();
 
   const doneCount = done.filter(Boolean).length;
-  const wordShare = Math.min(1, words / WORD_GOAL);
-  const speechShare = doneCount / TOPICS.length;
   // Either goal on its own fully lights the tree; every speech and every
   // use of the word still adds more light along the way.
-  const lit = 1 - (1 - speechShare) * (1 - wordShare);
   const points = doneCount * POINTS_PER_SPEECH + words * POINTS_PER_WORD;
+  const lit = forceLit ? 1 : Math.min(1, points / GOAL_POINTS);
   const fullyLit = lit >= 0.999;
 
   // build the scene once
@@ -79,6 +109,12 @@ export default function LightUpTheTree() {
   }, []);
 
   useEffect(() => { api.current?.focus(current); }, [current]);
+  useEffect(() => {
+    api.current?.setQuality(quality);
+    try { localStorage.setItem('lt-quality', quality); } catch { /* not remembered */ }
+  }, [quality]);
+  // nothing to draw while the achievements screen covers the tree
+  useEffect(() => { api.current?.setPaused(finale === 'shown'); }, [finale]);
   useEffect(() => { api.current?.setFlipped(current, flipped); }, [flipped, current]);
   useEffect(() => { api.current?.setLit(lit); }, [lit]);
   useEffect(() => { api.current?.setDone(done); }, [done]);
@@ -87,9 +123,7 @@ export default function LightUpTheTree() {
   const wasFullyLit = useRef(false);
   useEffect(() => {
     if (fullyLit && !wasFullyLit.current && finale === 'none') {
-      setToast(words >= WORD_GOAL && doneCount < TOPICS.length
-        ? `“${word}” used ${WORD_GOAL} times. The whole tree is lit!`
-        : 'The whole tree is lit!');
+      setToast('Tree lit!');
       const h = setTimeout(() => setToast(''), 4200);
       wasFullyLit.current = true;
       return () => clearTimeout(h);
@@ -99,9 +133,37 @@ export default function LightUpTheTree() {
 
   useEffect(() => {
     if (finale !== 'white') return;
-    const h = setTimeout(() => setFinale('shown'), 1300);
+    const h = setTimeout(() => setFinale('shown'), 700);
     return () => clearTimeout(h);
   }, [finale]);
+
+  // music: plays while this tab is showing, except from the flight to the
+  // star through the achievements; "View tree" or "Restart" brings it back.
+  // Browsers only allow sound after a click or key press, so it waits for one.
+  const quiet = finale === 'flying' || finale === 'white' || finale === 'shown';
+  useEffect(() => {
+    const a = music.current ??= Object.assign(new Audio(song), {loop: true, volume: 0});
+    try { localStorage.setItem('lt-music', musicOn ? 'on' : 'off'); } catch { /* not remembered */ }
+    if (!active || !musicOn || quiet) {
+      if (!a.paused) fadeVolume(a, 0, 400, () => a.pause());
+      return;
+    }
+    const start = () => {
+      if (a.paused) { a.volume = 0; a.play().catch(() => {}); }
+      fadeVolume(a, MUSIC_VOLUME, 1200);
+    };
+    start();
+    window.addEventListener('pointerdown', start, {once: true});
+    window.addEventListener('keydown', start, {once: true});
+    return () => {
+      window.removeEventListener('pointerdown', start);
+      window.removeEventListener('keydown', start);
+    };
+  }, [active, musicOn, quiet]);
+  useEffect(() => () => { const a = music.current; if (a) { clearInterval(a._fade); a.pause(); } }, []);
+
+  // the twinkling burst as the screen turns white
+  useEffect(() => { if (finale === 'white') playStarBurst(); }, [finale]);
 
   const goTo = i => {
     if (finale !== 'none') return;
@@ -119,10 +181,26 @@ export default function LightUpTheTree() {
     const after = [...next.keys()].find(i => i > current && !next[i]) ?? next.findIndex(d => !d);
     if (after === -1 || after === undefined) {
       setFinale('flying');
-      setTimeout(() => api.current?.flyToStar(), 700);
+      setTimeout(() => api.current?.flyToStar(), 250);
     } else {
-      setTimeout(() => setCurrent(after), 450);
+      setTimeout(() => setCurrent(after), 150);
     }
+  };
+
+  // Fallback for the host: light everything and fly to the star now,
+  // whatever the progress (time ran out, a topic was skipped, …).
+  const skipToStar = () => {
+    if (finale !== 'none') return;
+    setForceLit(true);
+    setFlipped(false);
+    timer.reset();
+    setFinale('flying');
+    setTimeout(() => api.current?.flyToStar(), 250);
+  };
+
+  const viewWholeTree = () => {
+    setFinale('tree');
+    api.current?.viewWholeTree();
   };
 
   const undoComplete = i => setDone(d => d.map((v, k) => (k === i ? false : v)));
@@ -133,33 +211,37 @@ export default function LightUpTheTree() {
     setFlipped(false);
     timer.reset();
     setFinale('none');
+    setForceLit(false);
     setCurrent(0);
     api.current?.focus(0);
   };
 
-  // presenter shortcuts: W adds a use of the word, T starts/stops the timer
+  // presenter shortcuts: W adds a use of the word, T starts/stops the timer,
+  // Shift+S skips to the star finale
   useEffect(() => {
     const onKey = e => {
       if (e.target.closest('input, textarea') || mount.current?.closest('[hidden]')) return;
       if (e.key === 'w' || e.key === 'W') setWords(n => (e.shiftKey ? Math.max(0, n - 1) : n + 1));
       if (e.key === 't' || e.key === 'T') timer.toggle();
+      if (e.key === 'S' && e.shiftKey) skipToStar();
+      if (e.key === 'm' || e.key === 'M') setMusicOn(m => !m);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   const topic = TOPICS[current];
-  const isDone = done[current];
 
-  return <section className="lt-page" ref={page}>
+  return <section className={`lt-page ${finale === 'tree' ? 'is-viewing' : ''}`} ref={page} style={{'--lit': lit}}>
     <div className="lt-canvas" ref={mount} aria-hidden="true"/>
     <div className="lt-vignette"/>
 
+    {/* hidden fallback: an invisible hotspot at the top centre, where the star is */}
+    {finale === 'none' && <button className="lt-secret" onClick={skipToStar} aria-label="Skip to the star finale"/>}
+
     {/* title + word of the day */}
     <aside className="lt-card lt-intro">
-      <div className="lt-kicker">TABLE TOPICS × GRAMMARIAN</div>
-      <h1>Light Up <em>the Tree</em></h1>
-      <p className="lt-goal">Finish a topic and use the Word of the Day to earn light. Reach the star to light the whole tree.</p>
+      <h1>A Festive <em>Reprise</em></h1>
       <div className="lt-word">
         <small>WORD OF THE DAY</small>
         {editingWord
@@ -171,15 +253,15 @@ export default function LightUpTheTree() {
           : <>
               <h2 onDoubleClick={() => setEditingWord(true)} title="Double-click to change">{word}</h2>
               <p>{meaning}</p>
-              <button className="lt-link" onClick={() => setEditingWord(true)}>Change word</button>
+              <button className="lt-link" onClick={() => setEditingWord(true)} aria-label="Change word" title="Change word">✎</button>
             </>}
       </div>
       <div className="lt-word-count">
-        <div className="lt-word-count-head"><span>Times used</span><strong>{words}<small> / {WORD_GOAL}</small></strong></div>
-        <div className="lt-bar"><i style={{width: `${wordShare * 100}%`}}/></div>
+        <div className="lt-word-count-head"><span/><strong>{words}<small>×</small></strong></div>
+        <div className="lt-bar"><i style={{width: `${Math.min(1, words * POINTS_PER_WORD / GOAL_POINTS) * 100}%`}}/></div>
         <div className="lt-word-buttons">
           <button onClick={() => setWords(n => Math.max(0, n - 1))} aria-label="Remove one use" disabled={!words}>−</button>
-          <button className="lt-add-word" onClick={() => setWords(n => n + 1)}>＋ Word used</button>
+          <button className="lt-add-word" onClick={() => setWords(n => n + 1)} aria-label="Add one use">＋1</button>
         </div>
       </div>
     </aside>
@@ -191,7 +273,6 @@ export default function LightUpTheTree() {
         <div className="lt-lit-head"><span>Tree lit</span><b>{Math.round(lit * 100)}%</b></div>
         <div className="lt-bar lt-bar-gold"><i style={{width: `${lit * 100}%`}}/></div>
       </div>
-      <div className="lt-topics-head"><span>Topics</span><b>{doneCount}/{TOPICS.length}</b></div>
       <ol className="lt-dots">
         {TOPICS.map((t, i) => <li key={i}>
           <button
@@ -203,51 +284,64 @@ export default function LightUpTheTree() {
           >{done[i] ? '✓' : i + 1}</button>
         </li>)}
       </ol>
-      <p className="lt-scoring">{POINTS_PER_SPEECH} pts per topic · {POINTS_PER_WORD} pts per use of “{word}”</p>
     </aside>
 
     {/* presenter bar */}
     {finale === 'none' && <div className={`lt-bar-dock lt-signal-${flipped ? timer.phase : 'idle'}`}>
-      <div className="lt-now">
-        <small>ORNAMENT {pad(current + 1)} OF {TOPICS.length}{isDone ? ' · DONE' : ''}</small>
-        <strong>{flipped ? 'Your topic is on the ornament' : 'Tap the ornament to reveal your topic'}</strong>
-        <span className="lt-sr">{topic.prompt}</span>
-      </div>
+      <span className="lt-sr">{topic.prompt}</span>
       {flipped
         ? <div className="lt-controls">
             <div className={`lt-clock lt-clock-${timer.phase}`} aria-live="off">{clock(timer.seconds)}</div>
-            <button className="lt-btn" onClick={timer.toggle}>{timer.running ? 'Pause' : timer.seconds ? 'Resume' : 'Start timer'}</button>
+            <button className="lt-btn" onClick={timer.toggle}>{timer.running ? 'Pause' : timer.seconds ? 'Resume' : 'Start'}</button>
             <button className="lt-btn lt-ghost" onClick={timer.reset} disabled={!timer.seconds}>Reset</button>
-            <button className="lt-btn lt-ghost" onClick={() => setFlipped(false)}>Turn back</button>
-            <button className="lt-btn lt-primary" onClick={complete}>{isDone ? 'Done again ✓' : 'Speech complete ✓'}</button>
+            <button className="lt-btn lt-ghost" onClick={() => setFlipped(false)}>Back</button>
+            <button className="lt-btn lt-primary" onClick={complete}>Done ✓</button>
           </div>
         : <div className="lt-controls">
-            <button className="lt-btn lt-ghost" onClick={() => goTo(Math.max(0, current - 1))} disabled={current === 0}>↓ Lower</button>
-            <button className="lt-btn lt-primary" onClick={() => setFlipped(true)}>Reveal topic</button>
-            <button className="lt-btn lt-ghost" onClick={() => goTo(Math.min(TOPICS.length - 1, current + 1))} disabled={current === TOPICS.length - 1}>Higher ↑</button>
+            <button className="lt-btn lt-ghost" onClick={() => goTo(Math.max(0, current - 1))} disabled={current === 0} aria-label="Lower ornament">↓</button>
+            <button className="lt-btn lt-primary" onClick={() => setFlipped(true)}>Reveal</button>
+            {fullyLit && <button className="lt-btn lt-star" onClick={skipToStar}>Light the star ✦</button>}
+            <button className="lt-btn lt-ghost" onClick={() => goTo(Math.min(TOPICS.length - 1, current + 1))} disabled={current === TOPICS.length - 1} aria-label="Higher ornament">↑</button>
           </div>}
-      <div className="lt-timer-key"><span>1:00</span><span>1:30</span><span>2:00</span></div>
     </div>}
 
     {toast && <div className="lt-toast" role="status">✦ {toast}</div>}
 
+    <div className="lt-quality" role="group" aria-label="Render quality">
+      <button onClick={() => stepQuality(-1)} disabled={quality === 'low'} aria-label="Lower quality">−</button>
+      <button className="lt-quality-label" onClick={() => setQuality('auto')} title="Render quality. Click for Auto.">{QUALITY_LABEL[quality]}</button>
+      <button onClick={() => stepQuality(1)} disabled={quality === 'ultra'} aria-label="Higher quality">+</button>
+    </div>
+
+    <button className={`lt-music ${musicOn ? 'is-on' : ''}`} onClick={() => setMusicOn(m => !m)}
+      aria-label={musicOn ? 'Mute music' : 'Play music'} aria-pressed={musicOn} title={musicOn ? 'Mute music (M)' : 'Play music (M)'}>
+      {musicOn ? '♫' : '♪̸'}
+    </button>
+
     {/* finale */}
     {(finale === 'white' || finale === 'shown') && <div className={`lt-finale ${finale === 'shown' ? 'is-shown' : ''}`}>
       <div className="lt-finale-inner">
-        <div className="lt-kicker dark">THE STAR IS LIT</div>
-        <h2>Look how far we’ve come.</h2>
+        <h2>The star is lit.</h2>
         <div className="lt-recap">
-          <div><strong>{doneCount}</strong><span>Table Topics</span></div>
-          <div><strong>{words}</strong><span>times we said “{word}”</span></div>
-          <div><strong>{points}</strong><span>points of light</span></div>
+          <div><strong>{doneCount}</strong><span>Topics</span></div>
+          <div><strong>{words}</strong><span>“{word}”</span></div>
+          <div><strong>{points}</strong><span>Points</span></div>
         </div>
-        <h3>Toastmasters, one speech at a time</h3>
         <ol className="lt-achievements">
           {ACHIEVEMENTS.map(a => <li key={a.year}><b>{a.year}</b><strong>{a.title}</strong><p>{a.text}</p></li>)}
         </ol>
         <div className="lt-finale-actions">
-          <button className="lt-btn lt-primary" onClick={restart}>Start a new session</button>
+          <button className="lt-btn lt-primary" onClick={viewWholeTree}>View tree</button>
+          <button className="lt-btn lt-on-light" onClick={restart}>Restart</button>
         </div>
+      </div>
+    </div>}
+
+    {/* whole-tree view after the finale */}
+    {finale === 'tree' && <div className="lt-bar-dock lt-view-dock">
+      <div className="lt-controls">
+        <button className="lt-btn lt-ghost" onClick={() => setFinale('shown')}>Back</button>
+        <button className="lt-btn lt-primary" onClick={restart}>Restart</button>
       </div>
     </div>}
   </section>;

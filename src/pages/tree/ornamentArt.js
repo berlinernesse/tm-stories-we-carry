@@ -104,6 +104,32 @@ function wrap(g, text, maxWidth) {
   return lines;
 }
 
+// Lay out a question once, in the 1024-unit square of the ornament face, so the
+// 3D texture and the sharp on-screen copy wrap and place every line identically.
+const measure = makeCanvas().getContext('2d');
+const layouts = new Map();
+function questionLayout(prompt) {
+  if (layouts.has(prompt)) return layouts.get(prompt);
+  let size = 84, lines;
+  do {
+    measure.font = `600 ${size}px "Playfair Display", Georgia, serif`;
+    lines = wrap(measure, prompt, SIZE * 0.66);
+    size -= 3;
+  } while (lines.length * size * 1.22 > 520 && size > 34);
+  const lh = (size + 3) * 1.22;
+  const layout = {font: measure.font, lines, lh, top: SIZE / 2 - (lines.length - 1) * lh / 2};
+  if (document.fonts?.status === 'loaded') layouts.set(prompt, layout);
+  return layout;
+}
+
+function drawQuestionText(g, prompt) {
+  const {font, lines, lh, top} = questionLayout(prompt);
+  g.font = font;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#2b1518';
+  lines.forEach((l, i) => g.fillText(l, SIZE / 2, top + i * lh));
+}
+
 export function paintQuestion(canvas, index, prompt, word) {
   canvas = canvas || makeCanvas();
   const g = canvas.getContext('2d');
@@ -122,31 +148,17 @@ export function paintQuestion(canvas, index, prompt, word) {
   g.lineWidth = 2;
   g.beginPath(); g.arc(C, C, C - 62, 0, Math.PI * 2); g.stroke();
 
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#9a2433';
-  g.font = '700 34px "DM Sans", sans-serif';
-  g.letterSpacing = '8px';
-  g.fillText(`TABLE TOPIC ${String(index + 1).padStart(2, '0')}`, C, 196);
-  g.letterSpacing = '0px';
-  g.fillStyle = '#b8893f';
-  g.font = '40px serif';
-  g.fillText('✦', C, 250);
-
-  // fit the question into the circle
-  let size = 74, lines;
-  do {
-    g.font = `600 ${size}px "Playfair Display", Georgia, serif`;
-    lines = wrap(g, prompt, SIZE * 0.66);
-    size -= 3;
-  } while (lines.length * size * 1.22 > 430 && size > 34);
-  const lh = (size + 3) * 1.22;
-  const top = C + 20 - (lines.length - 1) * lh / 2;
-  g.fillStyle = '#2b1518';
-  lines.forEach((l, i) => g.fillText(l, C, top + i * lh));
-
-  g.fillStyle = '#7b5a3c';
-  g.font = 'italic 500 32px "Playfair Display", Georgia, serif';
-  g.fillText(`Weave in the word: “${word}”`, C, SIZE - 190);
+  drawQuestionText(g, prompt);
   g.restore();
   return canvas;
+}
+
+// The question text alone, on a transparent canvas of any resolution.
+export function paintQuestionText(canvas, prompt) {
+  const g = canvas.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
+  drawQuestionText(g, prompt);
+  g.setTransform(1, 0, 0, 1, 0, 0);
 }

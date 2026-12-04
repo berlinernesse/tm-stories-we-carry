@@ -9,10 +9,10 @@ export default function App(){
     <header className="collection-header"><div className="collection-brand">◇ <span>Toastmasters Collection</span></div><nav className="collection-tabs" aria-label="Meeting collection">
       <button className={`collection-tab ${session==='stories'?'is-active':''}`} onClick={()=>setSession('stories')} aria-current={session==='stories'?'page':undefined}><span className="collection-tab-symbol">✿</span><span><small>2026 · REMEMBRANCE</small>Stories We Carry</span></button>
       <button className={`collection-tab ${session==='greatest'?'is-active':''}`} onClick={()=>setSession('greatest')} aria-current={session==='greatest'?'page':undefined}><span className="collection-tab-symbol">✦</span><span><small>2026 · REFLECTING ON THE YEAR</small>Greatest Hits</span></button>
-      <button className={`collection-tab ${session==='tree'?'is-active':''}`} onClick={()=>setSession('tree')} aria-current={session==='tree'?'page':undefined}><span className="collection-tab-symbol">✧</span><span><small>2026 · CHRISTMAS</small>Light Up the Tree</span></button>
+      <button className={`collection-tab ${session==='tree'?'is-active':''}`} onClick={()=>setSession('tree')} aria-current={session==='tree'?'page':undefined}><span className="collection-tab-symbol">✧</span><span><small>2026 · CHRISTMAS</small>A Festive Reprise</span></button>
     </nav></header>
     <div hidden={session!=='stories'}><StoriesWeCarry/></div>
     <div hidden={session!=='greatest'}><GreatestHits/></div>
-    <div hidden={session!=='tree'}><Suspense fallback={<div className="lt-page"/>}><LightUpTheTree/></Suspense></div>
+    <div hidden={session!=='tree'}><Suspense fallback={<div className="lt-page"/>}><LightUpTheTree active={session==='tree'}/></Suspense></div>
   </div>
 }
