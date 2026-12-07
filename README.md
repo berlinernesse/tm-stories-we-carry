@@ -51,6 +51,24 @@ Through photographs and a short timeline, it follows Jane Birkin's unconventiona
 
 The feature is presented in a separate modal within the Greatest Hits session.
 
+### 🎄 A Festive Reprise — Christmas
+
+**Collaboration:** Table Topics Master × Grammarian
+**Word of the Day:** Culminate (editable on screen)
+
+A 3D Christmas tree built with Three.js. Speakers light the tree by finishing Table Topics and by using the Word of the Day.
+
+**Features:**
+- Ten picture ornaments climbing the tree; click one to flip it and reveal its topic
+- The camera pans up to the next ornament after each completed speech
+- Fairy lights switch on under the branches as points are earned
+- Scoring: 10 points per completed topic, 5 per use of the Word of the Day. The tree lights in step with the points and is fully lit at 100; from then on a **Light the star** button lets you end early, or keep going and finish every topic
+- Finishing every topic flies the camera to the star, fades to white and shows a recap plus Toastmasters milestones
+- Points tally, Word of the Day counter (keyboard: `W` adds, `Shift+W` removes, `T` toggles the timer) and a green/yellow/red speaking timer
+- Hidden fallback: an invisible button at the top centre of the tree view (or `Shift+S`) skips straight to the star finale, lighting the whole tree. Use it if the session runs out of time. The recap still shows the real counts
+- Questions, pictures (including real photos), word and milestones live in `src/pages/tree/content.js`
+- Branches are textured cards (`src/assets/tree/`). The realistic boughs are painted by `scripts/make-branch-textures.py`; the cel-shaded and snowy boughs are cut out of the illustration in `scripts/reference/cel-trees.webp`. Regenerate with `python scripts/make-branch-textures.py` (needs Pillow and NumPy), or add `--painted` for procedurally painted cartoon boughs instead
+
 ## 🛠️ Tech Stack
 
 | Technology | Purpose |
@@ -58,6 +76,7 @@ The feature is presented in a separate modal within the Greatest Hits session.
 | React | Component-based interface and interactive state |
 | Vite | Development server and production builds |
 | JavaScript (JSX) | Application logic and event handling |
+| Three.js | 3D Christmas tree, lighting and bloom |
 | CSS3 | Responsive layouts, transitions, and session-specific styling |
 | Google Fonts | Typography |
 
