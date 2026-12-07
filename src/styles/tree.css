@@ -168,3 +168,39 @@
 .lt-quality button:not(:disabled):hover{color:#ffd38a}
 .lt-quality .lt-quality-label{min-width:46px;padding:0 2px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#ffd38a}
 .is-viewing .lt-quality{opacity:.85}
+
+/* Presenter is read-only when live grammarian controls are configured. */
+.lt-remote-status { margin-top:12px; font-size:11px; line-height:1.4; color:#ead1b6; text-align:center; }
+
+/* Reindeer edition: merge progress into the left card, freeing the right
+   side of the 3D scene for the cookie thief and their warning sign. */
+.lt-intro{width:320px;max-height:calc(100% - 32px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c9935d66 transparent}
+.lt-score-merged{margin-top:18px;padding-top:14px;border-top:1px solid #c9935d55}
+.lt-score-merged .lt-points{flex-direction:row;justify-content:space-between;align-items:center;margin:0 0 9px}
+.lt-score-merged .lt-points strong{font-size:34px;line-height:1}
+.lt-score-merged .lt-lit{margin:0 0 12px}
+.lt-score-merged .lt-lit-head{font-size:11px;margin-bottom:5px}
+.lt-score-merged .lt-dots{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lt-score-merged .lt-dots button{aspect-ratio:1;min-height:32px}
+.lt-page .lt-intro{transition:opacity .8s ease,transform .8s ease}
+
+/* The warning sign is part of the 3D reindeer diorama (reindeer.js),
+   not a viewport overlay. This keeps it clear of the deer at every size. */
+@media(max-width:1100px){
+  .lt-intro{width:275px}
+}
+@media(max-width:820px){
+  /* Retain a readable compact top card on small screens rather than hiding topics. */
+  .lt-intro{width:auto;max-height:220px;grid-template-columns:minmax(0,1fr) minmax(150px,1fr);gap:10px;top:12px;bottom:auto;transform:none;padding:12px}
+  .lt-intro .lt-score-merged{grid-column:1/-1;margin-top:0;padding-top:8px}
+  .lt-score-merged .lt-points{margin-bottom:6px}
+  .lt-score-merged .lt-points strong{font-size:24px}
+  .lt-score-merged .lt-lit{margin-bottom:6px}
+  .lt-score-merged .lt-dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+  .lt-score-merged .lt-dots button{min-height:22px;font-size:10px;border-width:1px}
+  .lt-page.is-viewing .lt-intro{transform:translateX(-24px)}
+}
+@media(max-width:520px){
+  .lt-intro{max-height:220px;grid-template-columns:minmax(0,1fr) minmax(105px,1fr)}
+  .lt-word h2{font-size:20px}
+}
