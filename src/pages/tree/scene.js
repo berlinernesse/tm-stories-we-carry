@@ -5,6 +5,7 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {paintPicture, paintQuestion, paintQuestionText} from './ornamentArt.js';
+import {createReindeerDiorama} from './reindeer.js';
 import firBranchUrl from '../../assets/tree/fir-branch.png';
 import firBranchNormalUrl from '../../assets/tree/fir-branch-normal.png';
 import firBranchToonUrl from '../../assets/tree/fir-branch-toon.png';
@@ -154,6 +155,8 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
   scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 600);
+  scene.add(camera); // keep the 3D reindeer corner fixed during ornament close-ups
+  const reindeer = createReindeerDiorama(camera);
 
   // lights
   const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x1a2a40, 0.55);
@@ -870,6 +873,7 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
     camera.position.x += Math.sin(time * 0.31) * 0.05;
     camera.position.y += Math.sin(time * 0.23) * 0.03;
     camera.lookAt(camLook);
+    reindeer.update(dt, time, camera.aspect, starMode);
 
     // ornaments: gentle sway + spring flip
     pictures.forEach(p => {
@@ -940,6 +944,7 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
     setQuality(next) { quality = next in LEVELS ? next : 'auto'; perfTime = perfFrames = 0; applyDpr(); },
     setPaused(next) { paused = !!next; if (!paused) clock.getDelta(); },
     setLit(fraction) { litTarget = Math.max(0, Math.min(1, fraction)); applyLit(); },
+    setReindeerCount(count, options) { reindeer.setCount(count, options); },
     setWord(nextWord) {
       pictures.forEach(p => { paintQuestion(p.qCanvas, p.i, p.topic.prompt, nextWord); p.qTex.needsUpdate = true; });
     },

@@ -130,6 +130,16 @@ export default function LightUpTheTree({active = true}) {
   useEffect(() => { api.current?.setDone(done); }, [done]);
   useEffect(() => { api.current?.setWord(word || '…'); }, [word]);
 
+  // A remote initial fetch restores the existing belly size silently; only
+  // subsequent count increases play the cookie animation. Undo/Reset rewinds.
+  const previousReindeerCount = useRef(null);
+  useEffect(() => {
+    if (remote && !meeting) return;
+    const previous = previousReindeerCount.current;
+    api.current?.setReindeerCount(words, {animate: previous !== null && words > previous});
+    previousReindeerCount.current = words;
+  }, [words, remote, meeting]);
+
   const wasFullyLit = useRef(false);
   useEffect(() => {
     if (fullyLit && !wasFullyLit.current && finale === 'none') {
@@ -277,26 +287,27 @@ export default function LightUpTheTree({active = true}) {
           <button className="lt-add-word" onClick={() => setLocalWords(n => Math.min(LOCAL_WORD_GOAL, n + 1))} aria-label="Add one use" disabled={words >= LOCAL_WORD_GOAL}>＋1</button>
         </div>}
       </div>
-    </aside>
 
-    {/* score */}
-    <aside className="lt-card lt-score">
-      <div className="lt-points"><small>POINTS</small><strong>{points}</strong></div>
-      <div className="lt-lit">
-        <div className="lt-lit-head"><span>Tree lit</span><b>{Math.round(lit * 100)}%</b></div>
-        <div className="lt-bar lt-bar-gold"><i style={{width: `${lit * 100}%`}}/></div>
-      </div>
-      <ol className="lt-dots">
-        {TOPICS.map((t, i) => <li key={i}>
-          <button
-            className={`${i === current ? 'is-current' : ''} ${done[i] ? 'is-done' : ''}`}
-            onClick={() => goTo(i)}
-            onContextMenu={e => { if (done[i]) { e.preventDefault(); undoComplete(i); } }}
-            aria-label={`Topic ${i + 1}${done[i] ? ', completed' : ''}`}
-            title={done[i] ? 'Completed. Right-click to undo.' : `Go to topic ${i + 1}`}
-          >{done[i] ? '✓' : i + 1}</button>
-        </li>)}
-      </ol>
+      {/* Scoring now shares the left card with the Word of the Day.
+          Keeping the existing topic buttons preserves navigation and undo. */}
+      <section className="lt-score-merged" aria-label="Tree lighting progress">
+        <div className="lt-points"><small>POINTS</small><strong>{points}</strong></div>
+        <div className="lt-lit">
+          <div className="lt-lit-head"><span>Tree lit</span><b>{Math.round(lit * 100)}%</b></div>
+          <div className="lt-bar lt-bar-gold"><i style={{width: `${lit * 100}%`}}/></div>
+        </div>
+        <ol className="lt-dots">
+          {TOPICS.map((t, i) => <li key={i}>
+            <button
+              className={`${i === current ? 'is-current' : ''} ${done[i] ? 'is-done' : ''}`}
+              onClick={() => goTo(i)}
+              onContextMenu={e => { if (done[i]) { e.preventDefault(); undoComplete(i); } }}
+              aria-label={`Topic ${i + 1}${done[i] ? ', completed' : ''}`}
+              title={done[i] ? 'Completed. Right-click to undo.' : `Go to topic ${i + 1}`}
+            >{done[i] ? '✓' : i + 1}</button>
+          </li>)}
+        </ol>
+      </section>
     </aside>
 
     {/* presenter bar */}
