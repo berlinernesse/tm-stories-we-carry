@@ -119,9 +119,14 @@ export function createReindeerDiorama(camera) {
   ball(deer, gold, 0, 0.893, 0.325, 0.047, 0.048, 0.039);
 
   // Cookies, milk and a deliberately fragile table.
+  // Rotate the table around its TOP, not its feet. This keeps the sign in
+  // camera view when it tips, instead of throwing the whole table offscreen.
+  const tablePivot = new THREE.Group();
+  tablePivot.position.set(0.56, 0.70, 0.10);
+  root.add(tablePivot);
   const table = new THREE.Group();
-  table.position.set(0.56, 0.08, 0.10);
-  root.add(table);
+  table.position.y = -0.62;
+  tablePivot.add(table);
   shape(table, new THREE.BoxGeometry(0.8, 0.09, 0.46), wood, 0, 0.62, 0);
   for (const x of [-0.32, 0.32]) for (const z of [-0.15, 0.15]) {
     shape(table, new THREE.BoxGeometry(0.075, 0.59, 0.075), darkBrown, x, 0.3, z);
@@ -182,6 +187,59 @@ export function createReindeerDiorama(camera) {
   const flyingCookie = shape(root, new THREE.CylinderGeometry(0.078, 0.078, 0.028, 12), cookieMat, 0.41, 0.88, 0.5);
   flyingCookie.visible = false;
 
+  // Detached cookie crumbs and spilled milk stay in FRONT of the big belly,
+  // so the catastrophe is still visible when the reindeer becomes a sphere.
+  const crumbLandings = [
+    [-0.37, 0.18, 0.95], [-0.10, 0.14, 0.99], [0.19, 0.12, 1.04],
+    [0.50, 0.15, 1.06], [0.79, 0.16, 1.06], [1.01, 0.21, 1.01],
+  ];
+  const crashCrumbs = crumbLandings.map((landing, i) => {
+    const crumb = shape(root, new THREE.CylinderGeometry(0.055 + i % 2 * 0.012, 0.055 + i % 2 * 0.012, 0.026, 10),
+      cookieMat, 0.42, 0.77, 0.76);
+    crumb.rotation.x = Math.PI / 2;
+    crumb.visible = false;
+    return {mesh: crumb, landing};
+  });
+  const milkPuddle = ball(root, milk, 0.72, 0.11, 0.98, 0.26, 0.022, 0.14);
+  milkPuddle.visible = false;
+  const milkDrops = Array.from({length: 5}, (_, i) => {
+    const drop = ball(root, milk, 0.68, 0.76, 0.92, 0.035 + (i % 2) * 0.016);
+    drop.visible = false;
+    return drop;
+  });
+
+  function showDebris(progress) {
+    const u = ease(clamp(progress, 0, 1));
+    const visible = progress > 0.16;
+    crashCrumbs.forEach(({mesh, landing}, i) => {
+      mesh.visible = visible;
+      if (!visible) return;
+      const startX = 0.52 + i * 0.055;
+      mesh.position.set(
+        startX + (landing[0] - startX) * u,
+        0.75 + (landing[1] - 0.75) * u + Math.sin(Math.PI * u) * (0.38 + i % 3 * 0.13),
+        0.88 + (landing[2] - 0.88) * u,
+      );
+      mesh.rotation.set(Math.PI / 2 + u * (i % 2 ? 2.3 : -1.7), u * (i + 1), u * i * 1.1);
+    });
+    milkPuddle.visible = progress > 0.68;
+    milkPuddle.scale.set(0.26 * clamp((progress - 0.68) / 0.32, 0, 1), 0.022, 0.14);
+    milkDrops.forEach((drop, i) => {
+      drop.visible = visible && progress < 0.90;
+      if (drop.visible) {
+        drop.position.set(0.7 + (i - 2) * 0.12 * u,
+          0.76 + 0.5 * Math.sin(Math.PI * u) - 0.61 * u + (i % 2) * 0.08,
+          0.94 + i * 0.012);
+      }
+    });
+  }
+
+  function hideDebris() {
+    crashCrumbs.forEach(({mesh}) => {mesh.visible = false;});
+    milkPuddle.visible = false;
+    milkDrops.forEach(drop => {drop.visible = false;});
+  }
+
   let count = 0;
   let queue = 0;
   let animation = null;
@@ -196,6 +254,7 @@ export function createReindeerDiorama(camera) {
       catastrophe = false;
       animation = null;
       queue = 0;
+      hideDebris();
     }
     if (animate && n > old) {
       queue = clamp(queue + (n - old), 0, 3);
@@ -243,11 +302,14 @@ export function createReindeerDiorama(camera) {
         if (p >= 1) animation = null;
       } else {
         const p = clamp(t / 2.8, 0, 1), roll = ease(p);
-        deer.position.x = original.x + 1.10 * roll;
+        deer.position.x = original.x + 0.83 * roll;
         deer.rotation.z = -Math.PI * 1.65 * roll;
-        table.rotation.z = -1.3 * ease(clamp((p - 0.35) / 0.55, 0, 1));
-        table.position.y = 0.08 - 0.25 * ease(clamp((p - 0.4) / 0.6, 0, 1));
+        const topple = ease(clamp((p - 0.32) / 0.58, 0, 1));
+        tablePivot.rotation.z = -0.62 * topple;
+        tablePivot.rotation.x = -0.48 * topple;
+        tablePivot.position.set(0.56 + 0.07 * topple, 0.70 - 0.22 * topple, 0.10 + 0.46 * topple);
         glass.rotation.z = 1.1 * roll;
+        showDebris(p);
         stationaryCookies.forEach((cookie, i) => {
           cookie.position.x = -0.27 + i * 0.10 + (i - 1) * 0.20 * roll;
           cookie.position.y = 0.73 + i * 0.004 + 0.25 * Math.sin(Math.PI * roll);
@@ -263,19 +325,21 @@ export function createReindeerDiorama(camera) {
       deer.rotation.z = 0;
       deer.rotation.y = 0;
       head.rotation.z = Math.sin(time * 1.4) * 0.05;
-      table.rotation.z = 0;
-      table.position.y = 0.08;
+      tablePivot.rotation.set(0, 0, 0);
+      tablePivot.position.set(0.56, 0.70, 0.10);
+      hideDebris();
       glass.rotation.z = 0;
       stationaryCookies.forEach((cookie, i) => {
         cookie.position.set(-0.27 + i * 0.10, 0.73 + i * 0.004, 0.03 + (i % 2) * 0.08);
       });
     }
     if (catastrophe && !crashed && !feeding) {
-      deer.position.x = original.x + 1.10;
+      deer.position.x = original.x + 0.83;
       deer.rotation.z = -Math.PI * 1.65;
-      table.rotation.z = -1.3;
-      table.position.y = -0.17;
+      tablePivot.rotation.set(-0.48, 0, -0.62);
+      tablePivot.position.set(0.63, 0.48, 0.56);
       glass.rotation.z = 1.1;
+      showDebris(1);
     }
     flyingCookie.visible = !!feeding && flyingCookie.visible;
 
