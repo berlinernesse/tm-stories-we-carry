@@ -69,6 +69,19 @@ A 3D Christmas tree built with Three.js. Speakers light the tree by finishing Ta
 - Questions, pictures (including real photos), word and milestones live in `src/pages/tree/content.js`
 - Branches are textured cards (`src/assets/tree/`). The realistic boughs are painted by `scripts/make-branch-textures.py`; the cel-shaded and snowy boughs are cut out of the illustration in `scripts/reference/cel-trees.webp`. Regenerate with `python scripts/make-branch-textures.py` (needs Pillow and NumPy), or add `--painted` for procedurally painted cartoon boughs instead
 
+### 🦌 Don't Feed the Reindeer!
+
+An interactive Christmas feature where a mischievous reindeer steals a cookie every time the Word of the Day is used.
+
+As the meeting progresses, the reindeer gradually grows chubbier, unlocking increasingly comical animations.
+
+- **5 uses:** Getting a little chubby
+- **10 uses:** Certified chonker
+- **15 uses:** An absolute unit
+- **20 uses:** The reindeer rolls into the cookie table, causing a spectacular Christmas catastrophe!
+
+The reindeer responds to live Word of the Day updates from the authenticated Grammarian dashboard, powered by Supabase Realtime.
+
 ## 🛠️ Tech Stack
 
 | Technology | Purpose |
