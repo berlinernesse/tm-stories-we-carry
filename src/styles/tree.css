@@ -168,3 +168,6 @@
 .lt-quality button:not(:disabled):hover{color:#ffd38a}
 .lt-quality .lt-quality-label{min-width:46px;padding:0 2px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#ffd38a}
 .is-viewing .lt-quality{opacity:.85}
+
+/* Presenter is read-only when live grammarian controls are configured. */
+.lt-remote-status { margin-top:12px; font-size:11px; line-height:1.4; color:#ead1b6; text-align:center; }

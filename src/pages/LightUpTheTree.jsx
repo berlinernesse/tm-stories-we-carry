@@ -1,10 +1,13 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import '../styles/tree.css';
 import {createTreeScene} from './tree/scene.js';
+import useMeetingState from '../hooks/useMeetingState.js';
+import {supabase} from '../lib/supabase.js';
 import song from '../assets/tree/be-not-parted-from-your-beloved.mp3';
 import {playStarBurst} from './tree/sfx.js';
 
 const MUSIC_VOLUME = 0.35;
+const LOCAL_WORD_GOAL = 20; // Local demo mode; Supabase supplies max_words in live mode.
 
 // render quality, lowest to highest (default Medium); 'auto' adapts to the machine
 const QUALITY = ['low', 'medium', 'high', 'ultra'];
@@ -64,9 +67,16 @@ export default function LightUpTheTree({active = true}) {
   const [current, setCurrent] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState(() => TOPICS.map(() => false));
-  const [words, setWords] = useState(0);
-  const [word, setWord] = useState(DEFAULT_WORD);
-  const [meaning, setMeaning] = useState(DEFAULT_WORD_MEANING);
+  // Local mode works without Supabase; configured mode is controlled from /admin.
+  const [localWords, setLocalWords] = useState(0);
+  const [localWord, setLocalWord] = useState(DEFAULT_WORD);
+  const [localMeaning, setLocalMeaning] = useState(DEFAULT_WORD_MEANING);
+  const {meeting, error: meetingError, realtime} = useMeetingState();
+  const remote = Boolean(supabase);
+  const wordGoal = remote ? (meeting?.max_words ?? LOCAL_WORD_GOAL) : LOCAL_WORD_GOAL;
+  const words = remote ? (meeting?.word_count ?? 0) : localWords;
+  const word = remote ? (meeting?.word_of_the_day ?? DEFAULT_WORD) : localWord;
+  const meaning = remote ? (meeting?.word_meaning ?? DEFAULT_WORD_MEANING) : localMeaning;
   const [editingWord, setEditingWord] = useState(false);
   const [finale, setFinale] = useState('none'); // none | flying | white | shown | tree
   const [toast, setToast] = useState('');
@@ -207,7 +217,8 @@ export default function LightUpTheTree({active = true}) {
 
   const restart = () => {
     setDone(TOPICS.map(() => false));
-    setWords(0);
+    // Resetting the presentation must not reset the shared meeting counter.
+    if (!remote) setLocalWords(0);
     setFlipped(false);
     timer.reset();
     setFinale('none');
@@ -221,7 +232,7 @@ export default function LightUpTheTree({active = true}) {
   useEffect(() => {
     const onKey = e => {
       if (e.target.closest('input, textarea') || mount.current?.closest('[hidden]')) return;
-      if (e.key === 'w' || e.key === 'W') setWords(n => (e.shiftKey ? Math.max(0, n - 1) : n + 1));
+      if (!remote && (e.key === 'w' || e.key === 'W')) setLocalWords(n => (e.shiftKey ? Math.max(0, n - 1) : Math.min(LOCAL_WORD_GOAL, n + 1)));
       if (e.key === 't' || e.key === 'T') timer.toggle();
       if (e.key === 'S' && e.shiftKey) skipToStar();
       if (e.key === 'm' || e.key === 'M') setMusicOn(m => !m);
@@ -244,25 +255,27 @@ export default function LightUpTheTree({active = true}) {
       <h1>A Festive <em>Reprise</em></h1>
       <div className="lt-word">
         <small>WORD OF THE DAY</small>
-        {editingWord
+        {editingWord && !remote
           ? <form onSubmit={e => { e.preventDefault(); setEditingWord(false); }} className="lt-word-edit">
-              <input autoFocus value={word} onChange={e => setWord(e.target.value)} aria-label="Word of the Day"/>
-              <input value={meaning} onChange={e => setMeaning(e.target.value)} aria-label="Meaning" placeholder="Meaning"/>
+              <input autoFocus value={localWord} onChange={e => setLocalWord(e.target.value)} aria-label="Word of the Day"/>
+              <input value={localMeaning} onChange={e => setLocalMeaning(e.target.value)} aria-label="Meaning" placeholder="Meaning"/>
               <button type="submit">Save</button>
             </form>
           : <>
-              <h2 onDoubleClick={() => setEditingWord(true)} title="Double-click to change">{word}</h2>
+              <h2 onDoubleClick={() => { if (!remote) setEditingWord(true); }} title={remote ? 'Managed by admin' : 'Double-click to change'}>{word}</h2>
               <p>{meaning}</p>
-              <button className="lt-link" onClick={() => setEditingWord(true)} aria-label="Change word" title="Change word">✎</button>
+              {!remote && <button className="lt-link" onClick={() => setEditingWord(true)} aria-label="Change word" title="Change word">✎</button>}
             </>}
       </div>
       <div className="lt-word-count">
-        <div className="lt-word-count-head"><span/><strong>{words}<small>×</small></strong></div>
+        <div className="lt-word-count-head"><span/><strong>{remote && !meeting ? '—' : words}<small> / {wordGoal}</small></strong></div>
         <div className="lt-bar"><i style={{width: `${Math.min(1, words * POINTS_PER_WORD / GOAL_POINTS) * 100}%`}}/></div>
-        <div className="lt-word-buttons">
-          <button onClick={() => setWords(n => Math.max(0, n - 1))} aria-label="Remove one use" disabled={!words}>−</button>
-          <button className="lt-add-word" onClick={() => setWords(n => n + 1)} aria-label="Add one use">＋1</button>
-        </div>
+        {remote ? <div className="lt-remote-status" role="status">
+          {meetingError ? 'Connection issue — check admin/backend' : realtime ? '● Live · controlled by admin' : '○ Connecting to admin…'}
+        </div> : <div className="lt-word-buttons">
+          <button onClick={() => setLocalWords(n => Math.max(0, n - 1))} aria-label="Remove one use" disabled={!words}>−</button>
+          <button className="lt-add-word" onClick={() => setLocalWords(n => Math.min(LOCAL_WORD_GOAL, n + 1))} aria-label="Add one use" disabled={words >= LOCAL_WORD_GOAL}>＋1</button>
+        </div>}
       </div>
     </aside>
 
