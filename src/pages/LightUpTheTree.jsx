@@ -5,6 +5,7 @@ import useMeetingState from '../hooks/useMeetingState.js';
 import {supabase} from '../lib/supabase.js';
 import song from '../assets/tree/be-not-parted-from-your-beloved.mp3';
 import {playStarBurst} from './tree/sfx.js';
+import Wrapped from './tree/Wrapped.jsx';
 
 const MUSIC_VOLUME = 0.35;
 const LOCAL_WORD_GOAL = 20; // Local demo mode; Supabase supplies max_words in live mode.
@@ -78,7 +79,7 @@ export default function LightUpTheTree({active = true}) {
   const word = remote ? (meeting?.word_of_the_day ?? DEFAULT_WORD) : localWord;
   const meaning = remote ? (meeting?.word_meaning ?? DEFAULT_WORD_MEANING) : localMeaning;
   const [editingWord, setEditingWord] = useState(false);
-  const [finale, setFinale] = useState('none'); // none | flying | white | shown | tree
+  const [finale, setFinale] = useState('none'); // none | flying | white | wrapped | shown | tree
   const [toast, setToast] = useState('');
   const [forceLit, setForceLit] = useState(false); // set by the hidden star fallback
   const timer = useTimer();
@@ -124,7 +125,7 @@ export default function LightUpTheTree({active = true}) {
     try { localStorage.setItem('lt-quality', quality); } catch { /* not remembered */ }
   }, [quality]);
   // nothing to draw while the achievements screen covers the tree
-  useEffect(() => { api.current?.setPaused(finale === 'shown'); }, [finale]);
+  useEffect(() => { api.current?.setPaused(finale === 'wrapped' || finale === 'shown'); }, [finale]);
   useEffect(() => { api.current?.setFlipped(current, flipped); }, [flipped, current]);
   useEffect(() => { api.current?.setLit(lit); }, [lit]);
   useEffect(() => { api.current?.setDone(done); }, [done]);
@@ -153,14 +154,15 @@ export default function LightUpTheTree({active = true}) {
 
   useEffect(() => {
     if (finale !== 'white') return;
-    const h = setTimeout(() => setFinale('shown'), 700);
+    // hold the white while the burst rings, then play Wrapped
+    const h = setTimeout(() => setFinale('wrapped'), 1100);
     return () => clearTimeout(h);
   }, [finale]);
 
   // music: plays while this tab is showing, except from the flight to the
   // star through the achievements; "View tree" or "Restart" brings it back.
   // Browsers only allow sound after a click or key press, so it waits for one.
-  const quiet = finale === 'flying' || finale === 'white' || finale === 'shown';
+  const quiet = finale === 'flying' || finale === 'white' || finale === 'wrapped' || finale === 'shown';
   useEffect(() => {
     const a = music.current ??= Object.assign(new Audio(song), {loop: true, volume: 0});
     try { localStorage.setItem('lt-music', musicOn ? 'on' : 'off'); } catch { /* not remembered */ }
@@ -343,7 +345,8 @@ export default function LightUpTheTree({active = true}) {
     </button>
 
     {/* finale */}
-    {(finale === 'white' || finale === 'shown') && <div className={`lt-finale ${finale === 'shown' ? 'is-shown' : ''}`}>
+    {(finale === 'white' || finale === 'wrapped' || finale === 'shown') && <div className={`lt-finale ${finale === 'shown' ? 'is-shown' : ''}`}>
+      {finale === 'wrapped' && <Wrapped word={word} wordsTonight={words} topicsTonight={doneCount} onDone={() => setFinale('shown')}/>}
       <div className="lt-finale-inner">
         <h2>The star is lit.</h2>
         <div className="lt-recap">

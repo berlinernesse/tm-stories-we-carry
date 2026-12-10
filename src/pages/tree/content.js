@@ -39,3 +39,42 @@ export const ACHIEVEMENTS = [
   {year: '2024', title: 'One hundred years', text: 'Toastmasters celebrates a century of helping people find their voice.'},
   {year: 'Today', title: 'A worldwide family', text: 'More than 14,000 clubs in over 140 countries, still meeting one speech at a time.'},
 ];
+
+// ── Centennial Toastmasters Wrapped 2026 ──
+// Plays as a slideshow on the white screen after the star lights up.
+// Only the raw numbers live here: totals, rankings, ties and awards are all
+// worked out from them in wrappedSlides.js, so to update it just edit a member's line.
+//
+// Photos: drop a picture named after the member's `id` into
+// src/assets/wrapped/ (e.g. marcellin.jpg or marcellin.png); until then
+// their initials show in a gold circle.
+export const WRAPPED_CLUB = 'Centennial Toastmasters';
+export const WRAPPED_YEAR = 2026;
+export const MEMBERS = [
+  {id: 'marcellin', name: 'Marcellin', full: 'Marcellin Mecwan', roles: 17, speeches: 6,
+    levels: [{level: 3, path: 'Dynamic Leadership'}, {level: 4, path: 'Dynamic Leadership'}]},
+  {id: 'amy', name: 'Amy', full: 'Amy Liu', roles: 16, speeches: 2,
+    levels: [{level: 3, path: 'Persuasive Influence'}]},
+  {id: 'kola', name: 'Kola', full: 'Kolawole Keshinro', roles: 15, speeches: 3,
+    levels: [{level: 2, path: 'Visionary Communication'}]},
+  {id: 'josephine', name: 'Josephine', full: 'Josephine Neville', roles: 11, speeches: 4,
+    levels: [{level: 2, path: 'Persuasive Influence'}, {level: 5, path: 'Persuasive Influence'}]},
+  {id: 'victor', name: 'Victor', full: 'Victor Wu', roles: 11, speeches: 3,
+    levels: [{level: 1, path: 'Presentation Mastery'}]},
+  {id: 'mj', name: 'MJ', full: 'Jumhar Chrysos Viernes', roles: 9, speeches: 4,
+    levels: [{level: 1, path: 'Persuasive Influence'}]},
+  {id: 'dami', name: 'Dami', full: 'Oluwadamilola Adenuga-Taiwo', roles: 7, speeches: 2},
+  {id: 'ernesse', name: 'Ernesse', roles: 6},
+  {id: 'leah', name: 'Leah', roles: 2},
+  {id: 'shehzad', name: 'Shehzad', roles: 2},
+  {id: 'vesna', name: 'Vesna', roles: 2},
+  {id: 'vishal', name: 'Vishal', roles: 2},
+  {id: 'alex', name: 'Alex', roles: 1},
+  {id: 'donald', name: 'Donald Coore', roles: 1},
+  {id: 'jishan', name: 'Jishan', roles: 1},
+  {id: 'majid', name: 'Majid', roles: 1},
+  {id: 'mina', name: 'Mina', roles: 1},
+  {id: 'robin', name: 'Robin', roles: 1},
+  {id: 'smita', name: 'Smita', roles: 1},
+  {id: 'sumit', name: 'Sumit', roles: 1},
+];

@@ -67,6 +67,8 @@ A 3D Christmas tree built with Three.js. Speakers light the tree by finishing Ta
 - Points tally, Word of the Day counter (keyboard: `W` adds, `Shift+W` removes, `T` toggles the timer) and a green/yellow/red speaking timer
 - Hidden fallback: an invisible button at the top centre of the tree view (or `Shift+S`) skips straight to the star finale, lighting the whole tree. Use it if the session runs out of time. The recap still shows the real counts
 - Questions, pictures (including real photos), word and milestones live in `src/pages/tree/content.js`
+- **Centennial Toastmasters Wrapped 2026** plays on the white screen after the star lights up: role and speech totals, podiums, Pathways levels, Path Finisher, Rising Stars, MVP, and a thank-you wall. Edit only the `MEMBERS` list in `content.js`; totals, rankings, ties and awards are worked out in `src/pages/tree/wrappedSlides.js`. Click, `Space` or `→` for the next slide, `←` to go back, `Esc` or Skip to end it
+- Member photos: drop `<id>.jpg` / `.png` / `.webp` into `src/assets/wrapped/` (e.g. `marcellin.jpg`); until then their initials show
 - Branches are textured cards (`src/assets/tree/`). The realistic boughs are painted by `scripts/make-branch-textures.py`; the cel-shaded and snowy boughs are cut out of the illustration in `scripts/reference/cel-trees.webp`. Regenerate with `python scripts/make-branch-textures.py` (needs Pillow and NumPy), or add `--painted` for procedurally painted cartoon boughs instead
 
 ### 🦌 Don't Feed the Reindeer!
