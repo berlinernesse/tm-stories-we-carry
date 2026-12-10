@@ -1,6 +1,7 @@
 import React, {Suspense, lazy, useState} from 'react';
 import StoriesWeCarry from './pages/StoriesWeCarry.jsx';
 import GreatestHits from './pages/GreatestHits.jsx';
+import TreeLoading from './pages/tree/Loading.jsx';
 const LightUpTheTree = lazy(() => import('./pages/LightUpTheTree.jsx'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'));
 
@@ -17,6 +18,6 @@ export default function App(){
     </nav></header>
     <div hidden={session!=='stories'}><StoriesWeCarry/></div>
     <div hidden={session!=='greatest'}><GreatestHits/></div>
-    <div hidden={session!=='tree'}><Suspense fallback={<div className="lt-page"/>}><LightUpTheTree active={session==='tree'}/></Suspense></div>
+    <div hidden={session!=='tree'}><Suspense fallback={<div style={{position:'relative',height:'calc(100vh - 78px)'}}><TreeLoading/></div>}><LightUpTheTree active={session==='tree'}/></Suspense></div>
   </div>
 }

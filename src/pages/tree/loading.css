@@ -1,0 +1,12 @@
+/* Loading screen for A Festive Reprise (kept apart from tree.css so the app can
+   show it before the tree's own code has downloaded). */
+.lt-loading{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:radial-gradient(ellipse at 50% 45%,#0f2036 0,#060d18 70%);color:#e9d9bd;transition:opacity .9s ease,visibility 0s .9s}
+.lt-loading.is-leaving{opacity:0;visibility:hidden}
+.lt-loading-star{width:92px;height:92px;animation:lt-loading-breathe 2.4s ease-in-out infinite;filter:drop-shadow(0 0 14px #ffd27a66)}
+@keyframes lt-loading-breathe{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.04);opacity:1}}
+.lt-loading-line{width:min(240px,60vw);height:2px;border-radius:2px;background:#ffffff14;overflow:hidden}
+.lt-loading-line i{display:block;height:100%;background:linear-gradient(90deg,#b8893f,#f3cd7c);transform-origin:left;transform:scaleX(.04);transition:transform .5s ease}
+.lt-loading-line.is-creeping i{animation:lt-loading-creep 6s cubic-bezier(.1,.6,.2,1) forwards}
+@keyframes lt-loading-creep{from{transform:scaleX(.02)}to{transform:scaleX(.12)}}
+.lt-loading-label{font:500 12px/1 'DM Sans',sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#e9d9bd99}
+@media (prefers-reduced-motion:reduce){.lt-loading-star{animation:none}}

@@ -121,7 +121,23 @@ function starGeometry() {
 }
 
 // ─────────────────────────────────────────────────────────────
-export function createTreeScene(container, {topics, word, onOrnamentClick, onStarReached}) {
+export function createTreeScene(container, {topics, word, onOrnamentClick, onStarReached, onLoadProgress, onReady, holdIntro = false}) {
+  // Loading: every texture goes through three's default loading manager, so
+  // its progress is the page's progress. Ready once they're all in (or after
+  // 10 s, so a slow or failed image never leaves the loading screen stuck).
+  let readyFired = false;
+  const markReady = () => {
+    if (readyFired) return;
+    readyFired = true;
+    onLoadProgress?.(1);
+    onReady?.();
+  };
+  const manager = THREE.DefaultLoadingManager;
+  manager.onProgress = (url, loaded, total) => onLoadProgress?.(loaded / total);
+  manager.onLoad = markReady;
+  manager.onError = () => {};
+  const readyFallback = setTimeout(markReady, 10000);
+
   const renderer = new THREE.WebGLRenderer({antialias: false, powerPreference: 'high-performance'});
   // Render resolution: a fixed level, or 'auto', which starts at up to 1.5x
   // and steps down if frames run slow. Question text is drawn separately at
@@ -576,6 +592,7 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
     camLook.copy(s.look).add(new THREE.Vector3(0, 0.6, 0));
   }
   let introPending = true;
+  let held = holdIntro; // title screen: drift slowly round the tree until begin()
 
   // ── Interaction ──
   const raycaster = new THREE.Raycaster();
@@ -852,9 +869,15 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
     scene.backgroundIntensity = lerp(0.4, 1, amb);
     scene.fog.color.copy(fogDark).lerp(fogLight, amb);
 
-    if (introPending && camera.aspect) {
+    if (held && !tween) {
+      // a slow, wide drift around the dark tree behind the title
+      orbitAngle = Math.sin(time * 0.06) * 0.45;
+      const s = shotFor('whole');
+      camPos.copy(s.pos); camLook.copy(s.look);
+    }
+    if (introPending && !held && camera.aspect) {
       introPending = false;
-      moveTo(shotFor(0), 2.0);
+      moveTo(shotFor(0), holdIntro ? 3.0 : 2.0);
     }
 
     if (tween) {
@@ -927,12 +950,19 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
 
   // ── Public API ──
   return {
+    // leave the title screen: glide from the drift into the first ornament
+    begin() {
+      if (!held) return;
+      held = false;
+      orbitAngle = 0;
+    },
     focus(index) {
       if (index === focused && !starMode) return;
       starMode = false;
       wholeView = orbiting = false;
       focused = index;
       introPending = false;
+      held = false;
       moveTo(shotFor(index), 1.3);
     },
     setFlipped(index, flipped) {
@@ -971,6 +1001,8 @@ export function createTreeScene(container, {topics, word, onOrnamentClick, onSta
       moveTo(shotFor('whole'), 2.4, () => { orbiting = wholeView; });
     },
     dispose() {
+      clearTimeout(readyFallback);
+      if (manager.onLoad === markReady) manager.onLoad = manager.onProgress = manager.onError = undefined;
       cancelAnimationFrame(raf);
       ro.disconnect();
       renderer.domElement.removeEventListener('click', onClick);

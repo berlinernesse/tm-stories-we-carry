@@ -272,3 +272,39 @@
 .lt-wrapped-skip{position:absolute;top:26px;right:28px;border:0;background:none;font:500 14px 'DM Sans',sans-serif;color:#9a8574;cursor:pointer;padding:8px 10px;border-radius:8px}
 .lt-wrapped-skip:hover{color:#2b1518;background:#2b15180a}
 @media(max-height:700px){.lt-w-thanks li{width:72px}.lt-w-thanks ul{gap:10px 16px;margin-top:20px}}
+
+/* ── cinematic start screen ── */
+/* while it's up, the working UI waits off-stage and fades in after Begin */
+.lt-page.is-entering>:not(.lt-canvas):not(.lt-vignette):not(.lt-title):not(.lt-loading){animation:lt-ui-in 1s ease 1.5s backwards}
+@keyframes lt-ui-in{from{opacity:0}}
+.lt-page.is-intro>:not(.lt-canvas):not(.lt-vignette):not(.lt-title):not(.lt-loading){opacity:0;visibility:hidden;pointer-events:none;transition:none}
+.lt-title{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff4e6;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#06101e00 20%,#040a14cc 100%)}
+.lt-title.is-leaving{pointer-events:none;background:transparent;transition:background 1.6s ease}
+.lt-letterbox{position:absolute;left:0;right:0;height:11vh;background:#03070e;transition:transform 1.4s cubic-bezier(.7,0,.2,1)}
+.lt-letterbox.is-top{top:0;animation:lt-bars-in 1.6s cubic-bezier(.2,.7,.2,1) both}
+.lt-letterbox.is-bottom{bottom:0;animation:lt-bars-in-b 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lt-bars-in{from{transform:translateY(-100%)}}
+@keyframes lt-bars-in-b{from{transform:translateY(100%)}}
+.lt-title.is-leaving .lt-letterbox.is-top{transform:translateY(-100%)}
+.lt-title.is-leaving .lt-letterbox.is-bottom{transform:translateY(100%)}
+.lt-title-inner{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 24px;transition:opacity .9s ease,transform 1.4s ease,filter .9s ease}
+.lt-title.is-leaving .lt-title-inner{opacity:0;transform:translateY(-28px) scale(1.04);filter:blur(8px)}
+.lt-title-kicker{font:600 12px/1 'DM Sans',sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#e7c27a;opacity:0;animation:lt-fade 1.4s ease .8s forwards}
+.lt-title-h{font:500 clamp(54px,9vw,128px)/1 'Playfair Display',Georgia,serif;letter-spacing:-.02em;margin:22px 0 0;text-shadow:0 4px 40px #000a,0 0 60px #ffd27a33;white-space:nowrap}
+.lt-title-h span{display:inline-block;opacity:0;animation:lt-letter 1.3s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(1.3s + var(--i) * .075s)}
+.lt-title-h em{font-style:italic;color:#f3cd7c}
+@keyframes lt-letter{from{opacity:0;transform:translateY(.25em);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+.lt-title-rule{width:0;height:1px;margin:28px 0 20px;background:linear-gradient(90deg,#e7c27a00,#e7c27a,#e7c27a00);animation:lt-rule 1.4s ease 2.8s forwards}
+@keyframes lt-rule{to{width:min(360px,60vw)}}
+.lt-title-sub{margin:0;font:400 clamp(15px,1.6vw,19px)/1.4 'DM Sans',sans-serif;color:#f1e3cccc;letter-spacing:.04em;opacity:0;animation:lt-fade 1.2s ease 3.2s forwards}
+.lt-title-sub b{font:italic 600 1.15em 'Playfair Display',Georgia,serif;color:#f3cd7c;letter-spacing:0}
+.lt-title-begin{margin-top:44px;border:1px solid #e7c27a88;background:#e7c27a14;color:#fff4e6;font:600 13px/1 'DM Sans',sans-serif;letter-spacing:.3em;text-transform:uppercase;padding:16px 30px 16px 34px;border-radius:999px;cursor:pointer;opacity:0;animation:lt-fade 1.2s ease 3.8s forwards,lt-begin-glow 3s ease-in-out 5s infinite;transition:background .3s,border-color .3s}
+.lt-title-begin:hover{background:#e7c27a2e;border-color:#e7c27a}
+.lt-title-begin span{color:#f3cd7c;margin-left:6px}
+@keyframes lt-begin-glow{0%,100%{box-shadow:0 0 0 0 #e7c27a00}50%{box-shadow:0 0 28px 2px #e7c27a44}}
+@keyframes lt-fade{to{opacity:1}}
+.lt-snow{position:absolute;inset:0;pointer-events:none}
+.lt-snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.7;filter:blur(.5px);animation:lt-snowfall linear infinite}
+@keyframes lt-snowfall{to{transform:translate(var(--drift),calc(100vh + 20px))}}
+.lt-title.is-leaving .lt-snow{opacity:0;transition:opacity 1.2s}
+@media (prefers-reduced-motion:reduce){.lt-snow{display:none}.lt-title-h span{animation-duration:.01s}}

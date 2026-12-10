@@ -6,6 +6,7 @@ import {supabase} from '../lib/supabase.js';
 import song from '../assets/tree/be-not-parted-from-your-beloved.mp3';
 import {playStarBurst} from './tree/sfx.js';
 import Wrapped from './tree/Wrapped.jsx';
+import Loading from './tree/Loading.jsx';
 
 const MUSIC_VOLUME = 0.35;
 const LOCAL_WORD_GOAL = 20; // Local demo mode; Supabase supplies max_words in live mode.
@@ -27,9 +28,17 @@ function fadeVolume(a, to, ms, done) {
 import {
   TOPICS, ACHIEVEMENTS, DEFAULT_WORD, DEFAULT_WORD_MEANING,
   GOAL_POINTS, POINTS_PER_SPEECH, POINTS_PER_WORD,
+  WRAPPED_CLUB, WRAPPED_YEAR,
 } from './tree/content.js';
 
 const pad = n => String(n).padStart(2, '0');
+
+// "A Festive Reprise", one letter at a time, each fading in from a soft blur
+const letters = (text, from) => [...text].map((ch, i) =>
+  <span key={i} style={{'--i': from + i}}>{ch === ' ' ? '\u00a0' : ch}</span>);
+const SNOW = Array.from({length: 36}, (_, i) => ({
+  left: (i * 37.3) % 100, size: 2 + (i * 7) % 4, delay: -((i * 1.7) % 12), dur: 9 + (i * 5) % 8, drift: ((i * 13) % 40) - 20,
+}));
 const clock = n => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
 const signal = n => (n >= 120 ? 'red' : n >= 90 ? 'yellow' : n >= 60 ? 'green' : 'idle');
 
@@ -83,6 +92,22 @@ export default function LightUpTheTree({active = true}) {
   const [toast, setToast] = useState('');
   const [forceLit, setForceLit] = useState(false); // set by the hidden star fallback
   const timer = useTimer();
+  // loading → title (cinematic start screen) → live
+  const [stage, setStage] = useState('loading');
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [titleGone, setTitleGone] = useState(false);
+  const [loadingGone, setLoadingGone] = useState(false);
+  useEffect(() => {
+    if (stage === 'loading') return;
+    const h = setTimeout(() => setLoadingGone(true), 1000);
+    return () => clearTimeout(h);
+  }, [stage]);
+  const begin = () => {
+    if (stage !== 'title') return;
+    setStage('live');
+    api.current?.begin();
+    setTimeout(() => setTitleGone(true), 2700);
+  };
 
   const doneCount = done.filter(Boolean).length;
   // Either goal on its own fully lights the tree; every speech and every
@@ -98,6 +123,9 @@ export default function LightUpTheTree({active = true}) {
       word: DEFAULT_WORD,
       onOrnamentClick: () => setFlipped(f => !f),
       onStarReached: () => setFinale('white'),
+      onLoadProgress: k => setLoadProgress(p => Math.max(p, k)),
+      onReady: () => document.fonts?.ready.then(() => setStage(st => (st === 'loading' ? 'title' : st))) ?? setStage('title'),
+      holdIntro: true,
     });
     api.current = s;
     document.fonts?.ready.then(() => api.current === s && s.repaint(DEFAULT_WORD));
@@ -244,6 +272,10 @@ export default function LightUpTheTree({active = true}) {
   useEffect(() => {
     const onKey = e => {
       if (e.target.closest('input, textarea') || mount.current?.closest('[hidden]')) return;
+      if (stage !== 'live') {
+        if (stage === 'title' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); begin(); }
+        return;
+      }
       if (!remote && (e.key === 'w' || e.key === 'W')) setLocalWords(n => (e.shiftKey ? Math.max(0, n - 1) : Math.min(LOCAL_WORD_GOAL, n + 1)));
       if (e.key === 't' || e.key === 'T') timer.toggle();
       if (e.key === 'S' && e.shiftKey) skipToStar();
@@ -255,9 +287,29 @@ export default function LightUpTheTree({active = true}) {
 
   const topic = TOPICS[current];
 
-  return <section className={`lt-page ${finale === 'tree' ? 'is-viewing' : ''}`} ref={page} style={{'--lit': lit}}>
+  return <section className={`lt-page ${finale === 'tree' ? 'is-viewing' : ''} ${stage !== 'live' ? 'is-intro' : !titleGone ? 'is-entering' : ''}`} ref={page} style={{'--lit': lit}}>
     <div className="lt-canvas" ref={mount} aria-hidden="true"/>
     <div className="lt-vignette"/>
+
+    {/* cinematic start screen, over the tree drifting in the dark */}
+    {stage !== 'loading' && !titleGone && <div className={`lt-title ${stage === 'live' ? 'is-leaving' : ''}`}>
+      <div className="lt-snow" aria-hidden="true">
+        {SNOW.map((f, i) => <i key={i} style={{left: `${f.left}%`, width: f.size, height: f.size,
+          animationDelay: `${f.delay}s`, animationDuration: `${f.dur}s`, '--drift': `${f.drift}px`}}/>)}
+      </div>
+      <div className="lt-letterbox is-top"/>
+      <div className="lt-letterbox is-bottom"/>
+      <div className="lt-title-inner">
+        <span className="lt-title-kicker">{WRAPPED_CLUB} · {WRAPPED_YEAR}</span>
+        <h1 className="lt-title-h" aria-label="A Festive Reprise">
+          {letters('A Festive ', 0)}<em>{letters('Reprise', 10)}</em>
+        </h1>
+        <div className="lt-title-rule"/>
+        <p className="lt-title-sub">Word of the Day · <b>{word}</b></p>
+        <button className="lt-title-begin" onClick={begin}>Begin <span aria-hidden="true">✦</span></button>
+      </div>
+    </div>}
+    {!loadingGone && <Loading progress={loadProgress} leaving={stage !== 'loading'}/>}
 
     {/* hidden fallback: an invisible hotspot at the top centre, where the star is */}
     {finale === 'none' && <button className="lt-secret" onClick={skipToStar} aria-label="Skip to the star finale"/>}
