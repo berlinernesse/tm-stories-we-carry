@@ -89,8 +89,8 @@ function Slide({s}) {
   return null;
 }
 
-// The slideshow: moves on by itself; a click, Space, → or Enter moves on sooner,
-// ← goes back, Esc or Skip ends it.
+// The slideshow: you drive it. A click, Space, →, Enter or PageDown (presentation
+// clickers send PageDown/PageUp) moves on; ← or PageUp goes back; Esc or Skip ends it.
 export default function Wrapped({word, wordsTonight, topicsTonight, onDone}) {
   // fixed for the whole show, so a late word count doesn't reshuffle the slides
   const slides = useMemo(() => buildWrapped({word, wordsTonight, topicsTonight}), []);
@@ -98,14 +98,13 @@ export default function Wrapped({word, wordsTonight, topicsTonight, onDone}) {
   const next = () => (i + 1 >= slides.length ? onDone() : setI(i + 1));
 
   useEffect(() => {
-    const h = setTimeout(next, slides[i].seconds * 1000);
     const onKey = e => {
-      if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
-      if (e.key === 'ArrowLeft') setI(n => Math.max(0, n - 1));
+      if ([' ', 'ArrowRight', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); setI(n => Math.max(0, n - 1)); }
       if (e.key === 'Escape') onDone();
     };
     window.addEventListener('keydown', onKey);
-    return () => { clearTimeout(h); window.removeEventListener('keydown', onKey); };
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   return <div className="lt-wrapped" onClick={next}>
